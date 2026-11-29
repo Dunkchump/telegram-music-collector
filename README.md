@@ -1,32 +1,30 @@
 # Telegram Music Collector
 
-Локальное Windows-приложение для пакетной обработки Telegram Desktop JSON: находит ссылки, распознаёт музыку и жанры, готовит локальные подборки и по явному подтверждению синхронизирует YouTube-видео в один приватный плейлист.
+A local Windows application for processing Telegram Desktop JSON exports. It finds shared links, identifies music and genres, builds local playlists, and—after explicit confirmation—syncs suitable YouTube videos to one private playlist.
 
-Приложение не подключается к Telegram, не следит за чатом и не работает в фоне.
+The application does not connect to Telegram, monitor chats, or run in the background.
 
-## Сценарий использования
+## How to use
 
-1. В Telegram Desktop открой чат → `⋮` → `Export chat history` → формат JSON. Медиафайлы скачивать не нужно.
-2. Запусти `start.bat` и загрузи экспорт JSON в локальное приложение.
-3. Выбери отправителя. Для личного чата приложение старается по умолчанию выбрать собеседника из экспорта; выбор можно изменить.
-4. Приложение сравнит ссылки с локальной базой и покажет только новые.
-5. Нажми **«Проанализировать новые ссылки»**. Приложение запросит доступные метаданные, определит тип контента и жанр и сохранит результат локально.
-6. Проверь неоднозначные ссылки. Подтверждённые вручную YouTube-видео можно добавить в музыкальную подборку и указать жанр.
-7. При необходимости подготовь и подтверди план синхронизации: приложение создаст один приватный YouTube-плейлист и добавит в него подходящие видео.
-8. При следующем импорте уже известные URL не будут повторно добавлены.
+1. In Telegram Desktop, open a chat → `⋮` → **Export chat history** → choose JSON. Media files are not needed.
+2. Run `start.bat` and upload the JSON export to the local application.
+3. Select the sender whose links you want to process.
+4. The application compares links with its local database and shows new ones.
+5. Select **«Проанализировать новые ссылки»** (Analyze new links). The app requests available metadata, classifies content and genres, and stores the results locally.
+6. Review ambiguous links. You can manually approve suitable YouTube videos as music and assign a genre.
+7. If you want YouTube sync, prepare and confirm the sync plan. The application creates one private playlist if needed and adds eligible videos.
+8. On later imports, URLs already in the local database are not imported again.
 
-## Установка на Windows
+## Install on Windows
 
-Самый простой способ:
+1. Extract the project to a permanent folder.
+2. Double-click `install.bat`. An internet connection is required to install Python packages.
+3. Double-click `start.bat`. A browser should open. If it does not, go to <http://localhost:8501>.
+4. Keep the terminal window open while using the app; it runs the local server. Press `Ctrl+C` in that window to stop it.
 
-1. Распакуй архив в постоянную папку.
-2. Дважды нажми `install.bat` (нужен интернет для установки Python-пакетов).
-3. Дважды нажми `start.bat`. Откроется браузер с приложением; если браузер не открылся, перейди на http://localhost:8501.
-4. Не закрывай окно терминала, пока пользуешься приложением: в нём работает локальный сервер. Чтобы остановить приложение, нажми `Ctrl+C` в этом окне.
+Python 3.10+ and Telegram Desktop are required.
 
-Требуется Python 3.10+ и Telegram Desktop.
-
-Ручная установка через PowerShell:
+You can also install and run from PowerShell:
 
 ```powershell
 py -m venv .venv
@@ -35,98 +33,103 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Как Content Intelligence принимает решения
+## Content classification
 
-| Ссылка / результат | Решение |
+| Link or result | Default handling |
 |---|---|
-| YouTube Music `/watch` | Музыкальный трек-кандидат |
-| YouTube video с категорией `Music` из Data API | Музыкальное видео |
-| YouTube Shorts | Исключить из музыкальных плейлистов |
-| Канал / плейлист / профиль | Исключить |
-| Обычное YouTube-видео другой категории | Не добавлять автоматически; можно проверить вручную |
-| YouTube без достаточных метаданных | `needs_review`, не добавлять автоматически |
-| SoundCloud track | Музыкальный кандидат после получения oEmbed |
-| SoundCloud short link | Сначала раскрыть перенаправление, затем определить тип |
-| Прочие сайты, соцсети, статьи | Исключить |
+| YouTube Music `/watch` | Music-track candidate |
+| YouTube video in the `Music` category from the Data API | Music video |
+| YouTube Shorts | Excluded from music playlists |
+| Channel, playlist, or profile | Excluded |
+| Regular YouTube video in another category | Not added automatically; can be reviewed manually |
+| YouTube video with insufficient metadata | `needs_review`; not added automatically |
+| SoundCloud track | Music candidate after oEmbed metadata is available |
+| SoundCloud short link | Redirect is followed before classification |
+| Other sites, social media, or articles | Excluded |
 
-**Важное ограничение:** YouTube oEmbed возвращает заголовок и канал, но не категорию видео. Поэтому для надёжного разделения музыки и разговорных роликов рекомендуется настроить YouTube Data API key. Без него программа использует осторожные эвристики по названию; неоднозначные видео остаются на проверке, а не засоряют плейлисты.
+**YouTube limitation:** YouTube oEmbed provides a title and channel, but not the video's category. A YouTube Data API key is recommended to distinguish music from spoken-word videos more reliably. Without it, the app uses cautious title-based heuristics and leaves ambiguous videos for review.
 
-## Жанры и локальные плейлисты
+## Genres and local playlists
 
-- Жанры определяются по тегам YouTube и, если подходящих тегов нет, по публичным тегам MusicBrainz.
-- Если произведение распознано как музыка, но жанр определить не удалось, оно получает `General`.
-- Для каждой музыкальной записи формируются локальные назначения:
-  - `Рекомендации друга` — общий плейлист;
-  - жанровый плейлист, например `Rock`, `Jazz`, `Electronic`;
-  - для `General` создаётся только общий плейлист.
-- Ссылки YouTube и YouTube Music с одним video ID связываются с одной музыкальной записью.
+- Genres are determined from YouTube tags or, when those are unavailable, public MusicBrainz tags.
+- Music with an unknown genre is assigned `General`.
+- Local playlists are maintained in SQLite:
+  - `Рекомендации друга` (Friend Recommendations) is the master playlist.
+  - Genre playlists such as `Rock`, `Jazz`, and `Electronic` are created when applicable.
+  - `General` tracks are added only to the master playlist.
+- YouTube and YouTube Music links with the same video ID are associated with one media record.
 
-Локальные жанровые подборки хранятся в SQLite. В YouTube синхронизируется только общий список `Рекомендации друга`; треки добавляются подряд по жанрам. Внутри YouTube-плейлиста нельзя создавать отдельные заголовки жанров.
+Only the master playlist is synced to YouTube. Videos are added in genre order, but YouTube does not support genre headings or sections inside a playlist. Local genre playlists remain in the app.
 
-## YouTube Data API (рекомендуется)
+## YouTube Data API key (recommended)
 
-1. Создай проект в Google Cloud Console.
-2. Включи **YouTube Data API v3**.
-3. Создай API key.
-4. Открой `.env` рядом с `app.py` и добавь:
+1. Create a project in Google Cloud Console.
+2. Enable **YouTube Data API v3**.
+3. Create an API key.
+4. Add it to the `.env` file next to `app.py`:
 
 ```env
-YOUTUBE_API_KEY=твой_ключ
+YOUTUBE_API_KEY=your_key
 ```
 
-5. Перезапусти приложение.
+5. Restart the application.
 
-Не публикуй API key, `.env` или Telegram JSON. Экспорт содержит личную переписку.
+Do not publish the API key, `.env`, or Telegram export. Telegram exports can contain private conversations.
 
-## Локальные данные
+## YouTube and YouTube Music sync
 
-- `tmc.sqlite3` — база ссылок, распознанных произведений и локальных плейлистов. В ней также сохраняются отправитель, дата и текст сообщения (до 4000 символов), связанного со ссылкой.
-- Исходный Telegram JSON выбирается пользователем для импорта; не добавляй экспорт в GitHub.
-- Повторные импорты безопасны: один нормализованный URL хранится один раз; повторные упоминания сохраняются как occurrences.
+The app uses the official YouTube Data API v3 to create and update YouTube playlists. They appear in YouTube and YouTube Music, but YouTube Music can play only videos supported by that service. There is no separate official YouTube Music playlist-management API in use.
 
-## Конфиденциальность и ключи
+To connect your account:
 
-Экспорт разбирается локально. Для получения метаданных приложение отправляет URL соответствующему сервису (YouTube/YouTube oEmbed, SoundCloud oEmbed, а для поиска жанров — MusicBrainz). При синхронизации YouTube официальный API получает данные о видео и плейлисте. Содержимое переписки не отправляется этим сервисам целиком, но связанный с URL текст сообщения хранится локально в SQLite.
+1. In Google Cloud, create a project and enable **YouTube Data API v3**.
+2. Configure the OAuth consent screen. If the app is in testing mode, add your Google account as a test user.
+3. Create an OAuth client of type **Desktop app** and download its JSON file.
+4. Put the file in the project root as `client_secret.json`, or set `TMC_YOUTUBE_CLIENT_SECRETS` in `.env` to its path. This file is ignored by Git; do not share it in chat.
+5. Run the app and select **«Подключить Google аккаунт»** (Connect Google account), then approve access.
+6. Select **«Подготовить план синхронизации»** (Prepare sync plan). Review the number of additions and the videos/genres. After you confirm, the app creates one **private** playlist if needed and adds missing YouTube videos.
 
-Не публикуй Telegram-экспорты, `.env`, `client_secret.json`, OAuth-токены или `tmc.sqlite3`. Эти локальные файлы добавлены в `.gitignore`; перед публикацией всё равно проверь список файлов, которые собираешься коммитить. API key ограничь YouTube Data API v3 в Google Cloud.
+The synced playlist is named `Рекомендации друга` (Friend Recommendations). Videos are grouped by genre order, but YouTube does not support genre headings within a playlist. Local genre playlists are not created as separate YouTube playlists.
 
-## Синхронизация YouTube и YouTube Music
+You can manually review videos that the YouTube API does not classify as Music, approve suitable ones as music, and assign genres. These decisions persist across reanalysis and can be undone.
 
-YouTube-плейлисты можно создавать через официальный YouTube Data API v3. Они отображаются в YouTube и YouTube Music; в YouTube Music доступны только видео, поддерживаемые музыкальным сервисом. Отдельный официальный API управления плейлистами YouTube Music не используется.
+Sync adds videos; it does not delete or overwrite existing playlists or playlist items. The OAuth token is stored in protected Windows credential storage. Disconnecting removes the locally stored token; to revoke access fully, use your Google account security settings.
 
-Для подключения:
-
-1. В Google Cloud создай проект и включи **YouTube Data API v3**.
-2. Настрой OAuth consent screen и добавь свой Google-аккаунт в тестовые пользователи, если приложение находится в режиме тестирования.
-3. Создай OAuth client типа **Desktop app** и скачай JSON.
-4. Положи файл в корневую папку проекта под именем `client_secret.json` (или укажи путь через `TMC_YOUTUBE_CLIENT_SECRETS` в `.env`). Файл исключён из Git; не отправляй его в чат.
-5. Запусти приложение, нажми **«Подключить Google аккаунт»** и подтверди доступ.
-6. Нажми **«Подготовить план синхронизации»**. Проверь число добавлений и список видео с жанрами. Только после отметки подтверждения приложение создаст один **приватный** плейлист и добавит недостающие YouTube-видео.
-
-Синхронизируется один общий плейлист **«Рекомендации друга»**. Видео добавляются блоками по жанру, но YouTube не поддерживает заголовки или разделы жанров внутри одного плейлиста. Локальные жанровые подборки остаются в приложении и не создаются отдельными плейлистами YouTube.
-
-Видео, которые YouTube API не относит к категории Music, можно проверить вручную в приложении: отметить подходящие ролики как музыку и выбрать жанр. Эти решения сохраняются при повторном анализе; ошибочное подтверждение можно отменить.
-
-Синхронизация добавляет видео, но не удаляет и не перезаписывает существующие плейлисты или элементы. OAuth-токен хранится в защищённом хранилище Windows. Кнопка отключения удаляет локально сохранённый токен; для полного отзыва доступа используй настройки безопасности Google.
-
-Официальные источники: [YouTube playlists.insert](https://developers.google.com/youtube/v3/docs/playlists/insert), [playlistItems.insert](https://developers.google.com/youtube/v3/docs/playlistItems/insert), [справка YouTube Music о плейлистах](https://support.google.com/youtubemusic/answer/7205933?hl=en).
+Official references: [YouTube playlists.insert](https://developers.google.com/youtube/v3/docs/playlists/insert), [playlistItems.insert](https://developers.google.com/youtube/v3/docs/playlistItems/insert), and [YouTube Music playlist help](https://support.google.com/youtubemusic/answer/7205933?hl=en).
 
 ## SoundCloud
 
-Ссылки SoundCloud можно импортировать и классифицировать, но создание удалённых плейлистов пока недоступно: по текущей официальной документации SoundCloud регистрация API-приложения требует подписку **Artist Pro**. Приложение не использует неофициальные методы авторизации.
+SoundCloud links can be imported and classified, but remote playlist sync is not implemented. According to SoundCloud's current official documentation, registering an API application requires an **Artist Pro** subscription. The app does not use unofficial authentication methods.
 
-Источник: [официальная процедура регистрации SoundCloud API-приложения](https://developers.soundcloud.com/docs/api/register-app).
+Source: [SoundCloud API application registration](https://developers.soundcloud.com/docs/api/register-app).
 
-## Командная строка
+## Local data and privacy
+
+- `tmc.sqlite3` stores links, classified media, and local playlists. It also stores the sender, date, and up to 4,000 characters of the message associated with a link.
+- The Telegram JSON export is selected by the user for import; do not commit it to GitHub.
+- The export is parsed locally. For metadata, the app sends link URLs to the relevant providers (YouTube/YouTube oEmbed or SoundCloud oEmbed); MusicBrainz lookups use track metadata. The complete chat conversation is not sent to these services.
+- The URL and associated message text remain in the local SQLite database. Consider this before importing a private chat on a shared computer.
+- Re-imports are deduplicated by normalized URL; repeated mentions are recorded as occurrences.
+
+Do not publish Telegram exports, `.env`, `client_secret.json`, OAuth tokens, or `tmc.sqlite3`. These local files are listed in `.gitignore`, but review the files in every commit before publishing. Restrict the API key to the YouTube Data API v3 in Google Cloud.
+
+## Command line
 
 ```powershell
 python -m tmc.cli import "C:\path\result.json"
 python -m tmc.cli stats
 ```
 
-## Текущие ограничения
+## Development and tests
 
-- SoundCloud short links требуют доступного перенаправления.
-- Жанры MusicBrainz — community tags, поэтому возможны неточности.
-- Без YouTube Data API key обычные видео могут требовать ручной проверки.
-- SoundCloud можно импортировать и классифицировать, но удалённая синхронизация не реализована. По текущей официальной документации SoundCloud, регистрация API-приложения требует подписку Artist Pro; неофициальная авторизация не используется.
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+## Current limitations
+
+- SoundCloud short links require a working redirect.
+- MusicBrainz genres use community tags and may be inaccurate.
+- Without a YouTube Data API key, regular videos may need manual review.
+- SoundCloud playlist sync is unavailable; see the SoundCloud section above.

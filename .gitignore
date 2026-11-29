@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.db
+tmc_session.session
+token.json
+client_secret*.json
+result.json
+.streamlit/secrets.toml
+.pytest_cache/
